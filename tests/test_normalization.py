@@ -1,7 +1,10 @@
 import pytest
 
-from nlp.normalizers.english import EnglishTextNormalizer
-from nlp.normalizers.english import EnglishNumberNormalizer, EnglishSpellingNormalizer
+from nlp.utils.normalization import (
+    EnglishNumberNormalizer,
+    EnglishSpellingNormalizer,
+    EnglishTextNormalizer,
+)
 
 
 @pytest.mark.parametrize("std", [EnglishNumberNormalizer(), EnglishTextNormalizer()])
@@ -92,5 +95,3 @@ def test_text_normalizer():
         == "mister park visited associate professor kim junior"
     )
 
-
-pytest.main()

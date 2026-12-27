@@ -17,7 +17,7 @@ This project is an NLP library that provides tools for entity extraction, tokeni
 
 ## Installation
 
-The library requires Python 3.9+. To install, follow these steps:
+The library requires Python 3.11+. To install, follow these steps:
 
 ```bash
 # Clone the repository
@@ -26,9 +26,22 @@ git clone https://github.com/elijahmanda/NLP.git
 # Navigate to the project directory
 cd NLP
 
-# Install dependencies
-pip install -r requirements.txt
+# Install the library and its dependencies
+pip install .
 ```
+
+A few helper modules need heavier packages, which are only installed if you ask for them:
+
+| Command | Needed for |
+| --- | --- |
+| `pip install ".[nltk]"` | `nlp.dictionary`, `nlp.utils.nltk_utils` |
+| `pip install ".[numpy]"` | `nlp.utils.numpy_utils` |
+| `pip install ".[torch]"` | `nlp.utils.pytorch` |
+| `pip install ".[tools]"` | `nlp.utils.cli`, `nlp.utils.timer` |
+
+`nlp.dictionary` also needs the NLTK word list: `python -m nltk.downloader words`.
+
+The available parsers are `number`, `currency`, `email`, `ip`, `uri` and `symbol`. Dates, places and events are not finished yet.
 
 ## Usage
 
@@ -51,7 +64,11 @@ for token in tokens:
 # Output:
 # {
 #   "text": "two hundred and twenty five point nine",
-#   "span": [0, 38],
+#   "span": [
+#     0,
+#     38
+#   ],
+#   "lineno": null,
 #   "entity": "number",
 #   "metadata": {
 #     "number_type": "spoken",
@@ -81,15 +98,14 @@ parser = RegexEntityParser(patterns)
 text = "The price is 23.45 dollars."
 tokens = parser(text)
 for token in tokens:
-    print(token.dumps())
+    print(token.entity, repr(token.text), token.span)
 
 # Output:
-# {
-#   "text": "23.45",
-#   "span": [13, 18],
-#   "entity": "number",
-#   "metadata": None
-# }
+# word 'The' (0, 3)
+# word 'price' (4, 9)
+# word 'is' (10, 12)
+# number '23.45' (13, 18)
+# word 'dollars' (19, 26)
 ```
 
 ### 3. **Using the Extraction Pipeline**
@@ -112,21 +128,12 @@ pipeline = ExtractionPipeline([ip, email, np])
 text = "My IP is 127.0.0.1 and email is johndoe@example.com."
 tokens = pipeline.extract(text)
 for token in tokens:
-    print(token.dumps())
+    if token.entity:
+        print(token.entity, token.text, token.span, token.metadata)
 
 # Output:
-# {
-#   "text": "127.0.0.1",
-#   "span": [10, 19],
-#   "entity": "ip_address",
-#   "metadata": None
-# }
-# {
-#   "text": "johndoe@example.com",
-#   "span": [31, 50],
-#   "entity": "email",
-#   "metadata": None
-# }
+# ip_address 127.0.0.1 (9, 18) {'custom': {'ip_type': 'ipv4'}}
+# email johndoe@example.com (32, 51) {'username': 'johndoe', 'provider': 'example.com'}
 ```
 
 ### 4. **Callback-Based Entity Parser**
@@ -147,15 +154,10 @@ date_parser = CallbackEntityParser(callback=extract_dates)
 # Parse dates from text
 tokens = date_parser("2024-01-01 is the start of the new year.")
 for token in tokens:
-    print(token.dumps())
+    print(token.entity, repr(token.text), token.span)
 
 # Output:
-# {
-#   "text": "2024-01-01",
-#   "span": [0, 10],
-#   "entity": "date",
-#   "metadata": None
-# }
+# date '2024-01-01' (0, 10)
 ```
 
 ### 5. **Extracting Entities from Tokens**
@@ -164,18 +166,33 @@ To extract additional entities from existing tokens, you can use the `extract_en
 
 ```python
 from nlp.entity import extract_entities_from_tokens
+from nlp.parsers import load_parser
+from nlp.tokens import Token
 
-# Assume we have some tokens
+# Assume we have some tokens, one of which is already known
 tokens = [
-    Token(text="My IP is", span=(0, 9)),
-    Token(text="127.0.0.1", span=(10, 19), entity="ip_address"),
+    Token(text="127.0.0.1", span=(0, 9), entity="ip_address"),
+    Token(text=" belongs to johndoe@example.com", span=(9, 40)),
 ]
 
-# Use a parser (e.g., email parser) to extract more entities from the tokens
+# Look for emails in the tokens that have no entity yet
+email_parser = load_parser("email")
 new_tokens = extract_entities_from_tokens(email_parser, tokens)
 
 for token in new_tokens:
-    print(token.dumps())
+    print(token.entity, repr(token.text), token.span)
+
+# Output:
+# ip_address '127.0.0.1' (0, 9)
+# None ' belongs to ' (9, 21)
+# email 'johndoe@example.com' (21, 40)
+```
+
+## Running the tests
+
+```bash
+pip install -e ".[test]"
+pytest
 ```
 
 ## Conclusion

@@ -32,7 +32,7 @@ def clip_int(value: Optional[Union[Callable[[...], Union[int, float]], int, floa
 
     def wrapper(func):
         def inner(*args, **kwargs):
-            nonlocal value, gt
+            nonlocal value
             if callable(value or func):
                 value = func(*args, **kwargs)
             if value is float("nan"):

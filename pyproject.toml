@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# "nlp" on PyPI is another project, so this needs a new name before a release
+name = "nlp"
+version = "0.0.1"
+description = "Extract numbers, currencies, emails, IP addresses and URLs from text"
+readme = "README.md"
+requires-python = ">=3.11"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    # PyPI refuses uploads with this classifier. Remove it with the new name.
+    "Private :: Do Not Upload",
+]
+dependencies = [
+    "loguru",
+    "more-itertools",
+    "pyyaml",
+    "regex",
+    "retrie",
+]
+
+[project.optional-dependencies]
+nltk = ["nltk"]    # nlp.dictionary, nlp.utils.nltk_utils
+numpy = ["numpy"]  # nlp.utils.numpy_utils
+torch = ["torch"]  # nlp.utils.pytorch
+tools = ["colorama", "humanize"]  # nlp.utils.cli, nlp.utils.timer
+test = ["flake8", "pytest"]
+
+[project.urls]
+Repository = "https://github.com/elijahmanda/NLP"
+
+[tool.setuptools.packages.find]
+include = ["nlp*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+nlp = ["data/*.json", "data/currency/*.json", "data/event/*.json"]
+"nlp.parsers.datetimes" = ["*.json", "*.yml"]
+"nlp.utils.normalization" = ["*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

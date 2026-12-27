@@ -1,6 +1,4 @@
 # coding: utf-8
-# cython: embedsignature=True
-# cython: language_level=3
 
 import copy
 import json
