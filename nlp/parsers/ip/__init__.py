@@ -66,13 +66,3 @@ class IPAddressParser(EntityParser):
 
 def get_parser() -> IPAddressParser:
     return IPAddressParser
-
-
-parser = get_parser()()
-
-text = "127.0.0.1 3 3.5.824 8.8.8.8:8080"
-
-res = parser(text)
-
-for rs in res:
-    print(rs, end="\n\n")

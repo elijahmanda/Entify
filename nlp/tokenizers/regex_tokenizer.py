@@ -1,5 +1,3 @@
-# cython: c_string_type=unicode, c_string_encoding=utf8
-
 from typing import (
     List,
     Tuple,
@@ -7,6 +5,8 @@ from typing import (
     Union,
 )
 import re
+
+from nlp.utils.sequences import missing_indexes
 
 
 # List of tuple[pattern, entity name]
@@ -18,27 +18,6 @@ SPACE = " "
 def text_span_replace(text, replacement, start, end):
     """ Replace text[span[0] : span[1]] with `replacement` """
     return (text[0: start] + replacement + text[end:])
-
-
-def missing_indexes(indexes, total):
-    if not len(indexes):
-        return [(0, total)]
-    missing = []
-    i = next_start = 0
-    last_index = 0
-    if indexes[0][0] > 0:
-        missing.append((0, indexes[0][0]))
-    if indexes[last_index][1] < total:
-        missing.append((indexes[last_index][1], total))
-        last_index += 1
-    for i, index in enumerate(indexes):
-        if i < len(indexes) - 1:
-            first_end = index[1]
-            next_start = indexes[i + 1][0]
-            if (next_start - first_end) > 0:
-                missing.append((first_end, next_start))
-    missing.sort(key=lambda x: x[0])
-    return missing
 
 
 def make_flags(flags_re):
@@ -99,7 +78,7 @@ class RegexTokenizer:
 
     def _merge_non_entity_tokens(self, text, tokens):
         self._sort(tokens)
-        indexes = [n[2] for n in self._map_idx(tokens, 2)]
+        indexes = list(self._map_idx(tokens, 2))
         missing = missing_indexes(indexes, len(text))
         for start, end in missing:
             tokens.append(

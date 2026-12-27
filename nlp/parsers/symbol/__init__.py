@@ -11,7 +11,7 @@ from nlp.constants import SYMBOL, ENTITY, CUSTOM
 _puncts = "".join(string.punctuation.split())
 _puncts = re.escape(_puncts)
 _PUNCT_PATTERN = f"[{_puncts}]"
-_tokenizer = RegexTokenizer([(_PUNCT_PATTERN, SYMBOL)])
+_tokenizer = RegexTokenizer([(SYMBOL, _PUNCT_PATTERN)])
 
 
 def get_parser() -> "SymbolParser":

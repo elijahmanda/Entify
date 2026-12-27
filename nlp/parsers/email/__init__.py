@@ -12,7 +12,7 @@ from nlp.constants import (
 
 # taken hostname, domainname, tld from URL regex below
 EMAIL_REGEX = re.compile(
-    r"(?:^|(?<=[^\w@.)]))([\w+-](\.(?!\.))?)*?[\w+-](@|[(<{\[]at[)>}\]])(?:(?:[a-z\\u00a1-\\uffff0-9]-?)*[a-z\\u00a1-\\uffff0-9]+)(?:\.(?:[a-z\\u00a1-\\uffff0-9]-?)*[a-z\\u00a1-\\uffff0-9]+)*(?:\.(?:[a-z\\u00a1-\\uffff]{2,}))\b",
+    r"(?:^|(?<=[^\w@.)]))([\w+-](\.(?!\.))?)*?[\w+-](?P<at>@|[(<{\[]at[)>}\]])(?:(?:[a-z\u00a1-\uffff0-9]-?)*[a-z\u00a1-\uffff0-9]+)(?:\.(?:[a-z\u00a1-\uffff0-9]-?)*[a-z\u00a1-\uffff0-9]+)*(?:\.(?:[a-z\u00a1-\uffff]{2,}))\b",
     flags=re.IGNORECASE | re.UNICODE,
 )
 
@@ -36,7 +36,8 @@ class EmailParser(EntityParser):
         for m in EMAIL_REGEX.finditer(text):
             match = m.group()
             span = m.span()
-            username, provider = match.split("@")
+            username = text[m.start():m.start("at")]
+            provider = text[m.end("at"):m.end()]
             res.append(
                 dict(
                     text=match,

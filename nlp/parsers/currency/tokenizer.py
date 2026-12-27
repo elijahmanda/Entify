@@ -138,12 +138,11 @@ PATTERNS = [
     (CURRENCY_ALIAS_MINOR_SINGLE_REGEX, CURRENCY + "-" + C.MINOR_SINGLE + "-alias")
 ]
 
+# No letter of any alphabet on either side, so that "eur" isn't found in "Europe"
+_OTHER_SIDES = [r"(?<![^\W\d_])", r"(?![^\W\d_])"]
 PATTERNS.extend(
-    zip(
-        ["OTHER-CURRENCIES"]
-        * len(C.OTHER_CURRENCIES),
-        map(re.escape, C.OTHER_CURRENCIES),
-    )
+    (bound(re.escape(currency.strip()), sides=_OTHER_SIDES), "OTHER-CURRENCIES")
+    for currency in C.OTHER_CURRENCIES
 )
 
 PATTERNS = filter(
@@ -184,13 +183,3 @@ class CurrencyTokenizer:
         for token in tokens:
             token.metadata["fine_grained_entity"] = token.entity
             token.entity = CURRENCY
-
-
-if __name__ == "__main__":
-    tokenizer = CurrencyTokenizer()
-    while True:
-        test_text = input("> ").strip()
-        if not test_text:
-            continue
-        for token in tokenizer.tokenize(test_text):
-            print(token.dumps())
