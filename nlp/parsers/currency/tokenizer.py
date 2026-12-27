@@ -21,21 +21,17 @@ from nlp.parsers.currency.db import CurrencyDB
 from nlp.parsers.currency import constants as C
 
 
-CURRENCY_SYMBOL_REGEX = bound(
-    join(map(
-        re.escape,
-        CurrencyDB.all_entries(C.SYMBOL)
-    )),
-    sides=[B_LEFT_NO_LETTER, B_RIGHT_NO_LETTER]
-)
+def _symbols_regex(entry: str) -> str:
+    # Case matters in a symbol: "OR" is the Omani rial, "or" is a word
+    symbols = join(map(re.escape, CurrencyDB.all_entries(entry)))
+    return bound(
+        f"(?-i:{symbols})",
+        sides=[B_LEFT_NO_LETTER, B_RIGHT_NO_LETTER]
+    )
 
-CURRENCY_SYMBOL_NATIVE_REGEX = bound(
-    join(map(
-        re.escape,
-        CurrencyDB.all_entries(C.SYMBOL_NATIVE)
-    )),
-    sides=[B_LEFT_NO_LETTER, B_RIGHT_NO_LETTER]
-)
+
+CURRENCY_SYMBOL_REGEX = _symbols_regex(C.SYMBOL)
+CURRENCY_SYMBOL_NATIVE_REGEX = _symbols_regex(C.SYMBOL_NATIVE)
 
 CURRENCY_NAME_REGEX = bound(
     join(

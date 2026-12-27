@@ -180,3 +180,62 @@ def test_signs_and_informal_multiples(np, text, value):
 def test_sign_before_a_leading_point():
     np = load_parser("number", config=Config(signs_allowed=True))
     assert values(np, "-.5 +.5") == [-0.5, 0.5]
+
+
+@pytest.mark.parametrize("text, expected", [
+    # Separate numbers
+    ("2,000 and 5kg", [2000, 5]),
+    ("2,000 and five", [2000, 5]),
+    ("pages 10 and 12", [10, 12]),
+    ("1st and 2nd", [1, 2]),
+    ("5 and 6 and 7", [5, 6, 7]),
+    ("2 thousand and 3 thousand", [2000, 3000]),
+    ("2 and 3 dozens", [2, 36]),
+    ("half and half", [0.5, 0.5]),
+    # One number
+    ("2 thousand and 5", [2005]),
+    ("5 million and 200 thousand and 5", [5_200_005]),
+    ("5 and a quarter", [5.25]),
+    ("2 and three quarters", [2.75]),
+    ("2 thousand and 5 and a half", [2005.5]),
+])
+def test_and_between_numbers(np, text, expected):
+    assert values(np, text) == expected
+
+
+def test_parse_fractions():
+    np = load_parser("number", config=Config(parse_fractions=True))
+    [token] = np("1/2")
+    assert token.text == "1/2"
+    assert token.metadata == {
+        "number_type": "fraction", "value_type": "float", "value": 0.5}
+    assert values(np, "1/2 and 3/4") == [0.5, 0.75]
+    assert values(np, "4/2 cups") == [2]
+    assert values(np, "1/2 million") == [500_000]
+    assert values(np, "12/09/2023") == [12, 9, 2023]
+    assert values(np, "1/0") == [1, 0]
+
+
+def test_fractions_are_off_by_default(np):
+    assert values(np, "1/2") == [1, 2]
+
+
+@pytest.mark.parametrize("text, value", [
+    ("3+4i", 3 + 4j),
+    ("3 - 4i", 3 - 4j),
+    ("1,000.5+2j", 1000.5 + 2j),
+])
+def test_parse_complex_with_a_real_part(text, value):
+    np = load_parser("number", config=Config(parse_complex=True))
+    [token] = np(text)
+    assert token.text == text
+    assert token.metadata["value"] == value
+    assert token.metadata["number_type"] == "complex"
+    assert values(np, f"{text} and a half") == [value, 0.5]
+
+
+def test_options_together():
+    np = load_parser("number", config=Config(
+        signs_allowed=True, parse_complex=True, parse_fractions=True))
+    assert values(np, "-3+4i, -1/2 and 3+4") == [-3 + 4j, -0.5, 3, 4]
+    assert values(np, "7" * 4000) == [int("7" * 4000)]

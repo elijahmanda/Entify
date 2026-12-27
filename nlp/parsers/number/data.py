@@ -517,8 +517,17 @@ class Data:
 
     @cached_property
     def COMPLEX_NUMBER_REGEX(self):
-        pattern = bound(fr"{self.ANY_NUMBER_REGEX.pattern}[ij]\b")
+        number = self.ANY_NUMBER_REGEX.pattern
+        pattern = bound(fr"(?:{number}\s*[\-\+]\s*)?{number}[ij]\b")
         return re.compile(pattern)
+
+    @cached_property
+    def FRACTION_REGEX(self):
+        sign = r"[\-\+]?" if self.config.signs_allowed else ""
+        # The bounds leave out dates such as 12/09/2023, and decimals
+        return re.compile(
+            r"(?<![\w/.,])" + sign
+            + r"(?P<numerator>\d+)/(?P<denominator>0*[1-9]\d*)(?![\w/]|[.,]\d)")
 
     @cached_property
     def BINARY_REGEX(self):
@@ -613,6 +622,8 @@ class Data:
         ]
         if self.config.parse_complex:
             regexes.insert(6, self.COMPLEX_NUMBER_REGEX)
+        if self.config.parse_fractions:
+            regexes.insert(0, self.FRACTION_REGEX)
         return tuple(regexes)
 
     @cached_property

@@ -18,6 +18,7 @@ def currency():
     ("5 cents", "cents", "MINORPLURAL"),
     ("100 Zambian kwacha", "Zambian kwacha", "NAME"),
     ("3 bucks", "bucks", "MAJORPLURAL-ALIAS"),
+    ("5 OR", "OR", "SYMBOL"),
     ("₿ 2", "₿", None),
     ("US$5", "US$", None),
     ("10 EUR", "EUR", None),
@@ -30,7 +31,7 @@ def test_currency(currency, text, expected, kind):
     assert token.metadata == {"fine_grained_entity": kind}
 
 
-@pytest.mark.parametrize("text", ["nothing here", "Europe is big"])
+@pytest.mark.parametrize("text", ["nothing here", "Europe is big", "this or that"])
 def test_text_without_currency(currency, text):
     assert currency(text) == []
 

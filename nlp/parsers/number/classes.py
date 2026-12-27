@@ -235,6 +235,8 @@ class NumberInfo:
             d[NUMBER_TYPE] = NumberType.COMPLEX
         elif set(num_string) & {*data.SUPERSCRIPT_ONES, *data.SUPERSCRIPT_FRACTIONS}:
             d[NUMBER_TYPE] = NumberType.SUPERSCRIPT
+        elif data.config.parse_fractions and data.FRACTION_REGEX.fullmatch(num_string):
+            d[NUMBER_TYPE] = NumberType.FRACTION
         elif self.get_ordinal_suffix(num_string):
             suffix = self.get_ordinal_suffix(num_string)
             d[NUMBER_TYPE] = NumberType.ORDINAL

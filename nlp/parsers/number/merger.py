@@ -80,52 +80,53 @@ class Merger:
     def merge_points(self, tokens: List[Token], og_text: str) -> Iterator[Token]:
         return tokens
 
+    def _joined_by_and(self, t1: Token, t2: Token, og_text: str) -> bool:
+        """
+        Whether "and" makes one number of t1 and t2, as in "5 and a quarter"
+        and "2 thousand and 5", but not in "pages 10 and 12"
+        """
+        between = og_text[t1.span[1]: t2.span[0]].lower().split()
+        if between not in (["and"], ["and", "a"]):
+            return False
+        value1 = t1.metadata["value"]
+        value2 = t2.metadata["value"]
+        if isinstance(value1, complex) or isinstance(value2, complex):
+            return False
+
+        last_word = t2.text.lower().split()[-1]
+        if last_word in self.data.INFORMAL_ALL and 0 < value2 < 1:
+            return float(value1).is_integer()
+
+        multiple = t1.text.lower().split()[-1]
+        if between == ["and", "a"] or multiple in self.data.ORDINAL_MULTIPLES:
+            return False
+        return 0 < value2 < self.data.MULTIPLES.get(multiple, 0)
+
     def merge_informals(self, tokens: List[Token], og_text: str) -> Iterator[Token]:
         """
         5 and a quarter
         """
-
-        i = 0
-        last_start = None
-        iterator = list(windowed(tokens, 2))
-        while True:
-            try:
-                yielded = False
-                t1, t2 = iterator[i]
-                last_start = t2.span[0]
-            except Exception:
-                break
-            if t2 is None:
-                if t1.span[0] != last_start:
-                    yield t1
-                break
-            t_and = og_text[t1.span[1]: t2.span[0]].strip().lower().split()
-            _and = t_and == ["and"] or t_and == ["and", "a"] and t2.text.lower(
-            ) in [*self.data.INFORMAL_EXACT, *self.data.INFORMALS_MULTIPLYABLE]
-
-            if not _and:
-                if t1.span[0] != last_start:
-                    yield t1
-                if (i + 1) == len(iterator) and t2 is not None:
-                    yield t2
+        current = tokens[0]
+        for token in tokens[1:]:
+            if not self._joined_by_and(current, token, og_text):
+                yield current
+                current = token
+                continue
+            span = current.span[0], token.span[1]
+            value = current.metadata["value"]
+            # minus two and a half -> -2.5
+            if value < 0:
+                value -= token.metadata["value"]
             else:
-                span = t1.span[0], t2.span[1]
-                text = og_text[span[0]: span[1]]
-                value = t1.metadata["value"]
-                # minus two and a half -> -2.5
-                if value < 0:
-                    value -= t2.metadata["value"]
-                else:
-                    value += t2.metadata["value"]
-                metadata = {
-                    "value": value,
-                    "number_type": "spoken",
-                    "value_type": "integer" if isinstance(value, int) else "float"
-                }
-                yielded = True
-                yield Token(text, span=span, metadata=metadata, entity=NUMBER)
-
-            i += 1
+                value += token.metadata["value"]
+            metadata = {
+                "value": value,
+                "number_type": "spoken",
+                "value_type": "integer" if isinstance(value, int) else "float"
+            }
+            current = Token(og_text[span[0]: span[1]], span=span,
+                            metadata=metadata, entity=NUMBER)
+        yield current
 
     def merge(self, tokens: List[Token], og_text: str) -> List[Token]:
         if len(tokens) <= 1:

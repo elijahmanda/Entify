@@ -148,12 +148,28 @@ def convert_supersubscript(tokens, data):
         tokens[i] = _inner_conv(token)
 
 
+def convert_fractions(tokens, data):
+
+    @_be_string
+    def _inner_conv(n):
+        if data.config.parse_fractions and data.FRACTION_REGEX.fullmatch(n):
+            numerator, denominator = n.split("/")
+            try:
+                return int(numerator) / int(denominator)
+            except (OverflowError, ValueError):
+                return n
+        return n
+    for i, token in enumerate(tokens):
+        tokens[i] = _inner_conv(token)
+
+
 class _ConversionPipe:
     def __init__(self, data):
         self.data = data
 
     def __call__(self, tokens: List[NumberT]) -> List[NumberT]:
         convert_to_number(tokens, self.data)
+        convert_fractions(tokens, self.data)
         convert_ordinals(tokens, self.data)
         convert_suffixes(tokens, self.data)
         convert_supersubscript(tokens, self.data)

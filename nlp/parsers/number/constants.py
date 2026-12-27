@@ -12,6 +12,7 @@ class NumberType:
     FLOAT = "float"
     INTEGER = "integer"
     COMPLEX = "complex"
+    FRACTION = "fraction"
     BINARY = "binary"
     OCTAL = "octal"
     HEX = "hexadecimal"
