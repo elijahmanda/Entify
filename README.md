@@ -1,4 +1,4 @@
-# NLP
+# Entify NLP
 
 This project is an NLP library that provides tools for entity extraction, tokenization, and parsing. It allows users to define custom entity parsers, tokenize text based on regex patterns, and build pipelines for extracting multiple entities from text. This library is suitable for parsing and identifying structured entities like numbers, IP addresses, emails, and more.
 
@@ -21,10 +21,10 @@ The library requires Python 3.11+. To install, follow these steps:
 
 ```bash
 # Clone the repository
-git clone https://github.com/elijahmanda/NLP.git
+git clone https://github.com/elijahmanda/Entify.git
 
 # Navigate to the project directory
-cd NLP
+cd Entify
 
 # Install the library and its dependencies
 pip install .
@@ -37,9 +37,11 @@ A few helper modules need heavier packages, which are only installed if you ask 
 | `pip install ".[nltk]"` | `nlp.dictionary`, `nlp.utils.nltk_utils` |
 | `pip install ".[numpy]"` | `nlp.utils.numpy_utils` |
 | `pip install ".[torch]"` | `nlp.utils.pytorch` |
-| `pip install ".[tools]"` | `nlp.utils.cli`, `nlp.utils.timer` |
+| `pip install ".[tools]"` | `nlp.utils.timer` |
 
 `nlp.dictionary` also needs the NLTK word list: `python -m nltk.downloader words`.
+
+The package is called `entify-nlp`, and is imported as `nlp`. Don't install it next to the `nlp` package on PyPI, which uses the same import name.
 
 The available parsers are `number`, `currency`, `email`, `ip`, `uri` and `symbol`. Dates, places and events are not finished yet.
 
@@ -76,6 +78,21 @@ for token in tokens:
 #     "value": 225.9
 #   }
 # }
+```
+
+Fractions and complex numbers are read as one number if you turn them on. They are off by default, because "1/2" can also be a date.
+
+```python
+from nlp.parsers import load_parser
+from nlp.parsers.number import Config
+
+np = load_parser("number", config=Config(parse_fractions=True, parse_complex=True))
+for token in np("add 1/2 to 3+4i"):
+    print(token.text, token.metadata["value"])
+
+# Output:
+# 1/2 0.5
+# 3+4i (3+4j)
 ```
 
 ### 2. **Custom Regex-Based Entity Parser**
@@ -205,4 +222,4 @@ Contributions are welcome! Feel free to fork the repository and submit pull requ
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details. Parts of the code come from other projects, whose licenses are in [licenses](licenses).

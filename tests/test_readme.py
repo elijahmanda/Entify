@@ -12,7 +12,7 @@ EXAMPLES = re.findall(
 
 
 def test_every_example_shows_its_output():
-    assert len(EXAMPLES) == README.read_text(encoding="utf-8").count("```python") == 5
+    assert len(EXAMPLES) == README.read_text(encoding="utf-8").count("```python") == 6
 
 
 @pytest.mark.parametrize("code, output", EXAMPLES)
