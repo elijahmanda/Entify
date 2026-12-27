@@ -111,7 +111,12 @@ class Merger:
             else:
                 span = t1.span[0], t2.span[1]
                 text = og_text[span[0]: span[1]]
-                value = t1.metadata["value"] + t2.metadata["value"]
+                value = t1.metadata["value"]
+                # minus two and a half -> -2.5
+                if value < 0:
+                    value -= t2.metadata["value"]
+                else:
+                    value += t2.metadata["value"]
                 metadata = {
                     "value": value,
                     "number_type": "spoken",

@@ -1,11 +1,14 @@
 from __future__ import annotations
 
-import regex as re
-from functools import lru_cache
+import re
+from typing import TYPE_CHECKING, List, Tuple
 
 from .ejtoken import tokenize as _tokenize
 from .utils import text_span_replace
 from .constants import _REPLACEMENT
+
+if TYPE_CHECKING:
+    from .data import Data
 
 
 def _filter(tokens, unwanted, sides=(True, True)):
@@ -137,7 +140,6 @@ def _rep_commas(text: str, data: Data) -> str:
         fr"({multiples})\s?,",
         r"\1",
         text,
-        re.VERBOSE | re.I | re.M,
     )
     return text
 

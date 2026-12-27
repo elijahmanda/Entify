@@ -1,7 +1,4 @@
 # coding: utf-8
-# cython: embedsignature=True
-# cython: language_level=3
-# cython: profile=False
 
 
 from functools import cached_property

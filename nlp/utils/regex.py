@@ -39,13 +39,13 @@ B_RIGHT_NO_DIGIT = r"(?![\d])"
 
 def preprocess(sent):
     for regex, replacement in REPLACEMENTS:
-        sent = re.sub(regex, replacement, sent, re.I | re.U | re.VERBOSE)
+        sent = re.sub(regex, replacement, sent)
     return sent.lower()
 
 
 def substitute(name):
     for regex, substitution in SUBSTITUTIONS:
-        name = re.sub(regex, substitution, name, re.I | re.VERBOSE)
+        name = re.sub(regex, substitution, name)
     return name
 
 

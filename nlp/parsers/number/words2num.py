@@ -33,7 +33,8 @@ def _clean(string, lower=False):
 
 def _be_string(fn):
     def wrapper(n):
-        if not isinstance(n, str):
+        # A lone separator such as "'" is empty once it has been cleaned
+        if not isinstance(n, str) or not n:
             return n
         return fn(n)
     return wrapper
@@ -61,7 +62,7 @@ def convert_to_number(tokens: List[NumberT],  data) -> List[NumberT]:
                 return float(cleaned)
             except Exception:
                 try:
-                    return complex(eval(cleaned.replace("i", "j")))
+                    return complex(cleaned.replace("i", "j"))
                 except Exception:
                     pass
         return n
@@ -221,15 +222,14 @@ def try_power(n: List[str], data):
             return
         n.pop(0)
         neg = -1
+    is_informal = str(n[1]).lower() in data.INFORMAL_ALL
     num, mult = _ConversionPipe(data)(n)
     if not isinstance(num, Number) or not isinstance(mult, Number):
         return
     op = operator.mul
-    if num > mult and not str(n[1]).lower() in data.INFORMAL_ALL:
+    if num > mult and not is_informal:
         op = operator.add
-    value = None
-    value = op(neg * num, mult)
-    return value
+    return neg * op(num, mult)
 
 
 def point_num(tokens):
@@ -297,9 +297,13 @@ def _words2num(tokens: List[NumberT], data):
     string_tokens = tokens.copy()
     _ConversionPipe(data)(tokens)
     if "point" in tokens:
+        negative = 1
+        if tokens[0] in data.NEGATIVES:
+            tokens.pop(0)
+            negative = -1
         value = point_num(tokens)
         if isinstance(value, Number):
-            return value
+            return negative * value
     if len(tokens) == 2 and all(isinstance(n, Number) for n in tokens):
         first = "".join(string_tokens[0].split())
         if len(first) == 5 and first[1] == ",":

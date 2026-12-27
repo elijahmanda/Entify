@@ -8,9 +8,7 @@ from typing import (
     Optional,
     Literal,
 )
-import random
 from random import randint, choice, random as _random_float
-from num2words import num2words
 
 
 _T = TypeVar("T")
@@ -49,36 +47,6 @@ def pair(tokens: List[_T], *, holder: Optional[_T] = None) -> List[Tuple[_T, _T]
         new_tokens.append((tokens[n], tokens[n+1]))
         n += 2
     return new_tokens
-
-
-def gen_nums(
-    n: int,  # how many numbers
-    *,
-    num_range: int = (int(1e2), int(1e9)),
-    num_points: int = 0,
-    negative: bool = False,
-    negative_name: str = "negative",
-    point_name: str = "point",
-) -> List[str]:
-    nums = []
-    for _ in range(n):
-        num = random.randint(*num_range)
-        points = "".join([str(randint(0, 9)) for _ in range(num_points)])
-        if points:
-            num = str(num) + "." + points
-            num = float(num)
-        word = num2words(num).replace("point", point_name)
-        nums.append(word.split())
-    negs = getattr(Language.get_data(), "NEGATIVES", [])
-    if negative:
-        for i, num in enumerate(nums):
-            if num[0] != negative_name:
-                if num[0] in negs:
-                    nums[i][0] = negative_name
-                else:
-                    nums[i].insert(0, negative_name)
-
-    return [" ".join(n) for n in nums]
 
 
 def random_round(num: float, *, lower: int = 0, upper: int = 7) -> float:

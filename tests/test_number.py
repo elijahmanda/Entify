@@ -1,7 +1,10 @@
+from time import perf_counter
+
 import pytest
 
 from nlp.parsers import load_parser
 from nlp.parsers.number import Config
+from nlp.parsers.number.words2num import convert_to_number
 
 
 @pytest.fixture(scope="module")
@@ -109,3 +112,71 @@ def test_parse_complex():
     assert token.metadata["number_type"] == "complex"
     assert token.metadata["value_type"] == "complex"
     assert values(np, "5j") == [5j]
+
+
+@pytest.mark.parametrize("text, value", [
+    ("minus one point five", -1.5),
+    ("negative two hundred point five", -200.5),
+])
+def test_negative_spoken_decimal(np, text, value):
+    [token] = np(text)
+    assert token.text == text
+    assert token.metadata["value"] == value
+
+
+@pytest.mark.parametrize("text", ["12341'000", "five.51'000", "'200hundred"])
+def test_misplaced_apostrophe_does_not_crash(np, text):
+    np(text)
+
+
+def test_number_text_is_never_evaluated():
+    data = load_parser("number").data
+    # "n" was a name in scope of the eval() that used to be here
+    for text in ("__import__('os')", "2*3", "n"):
+        assert convert_to_number([text], data) == [text]
+    assert convert_to_number(["3+4i"], data) == [3 + 4j]
+
+
+def test_each_parser_uses_its_own_config():
+    load_parser("number")
+    np = load_parser("number", config=Config(exclude_suffixes=None))
+    assert values(np, "5m") == [0.005]
+    assert values(load_parser("number"), "5m") == [5]
+
+
+@pytest.mark.parametrize("text", [
+    "7" * 4000,
+    "1." + "3" * 4000,
+    "1" + ",234" * 1000,
+], ids=["digits", "decimals", "grouped"])
+def test_long_numbers_are_fast(np, text):
+    start = perf_counter()
+    [token] = np(text)
+    # The first two took over 40 seconds when the time grew quadratically
+    assert perf_counter() - start < 5
+    assert token.text == text
+
+
+def test_long_integer_is_exact(np):
+    [token] = np("7" * 4000)
+    assert token.metadata["value"] == int("7" * 4000)
+
+
+@pytest.mark.parametrize("text, value", [
+    ("minus twenty five", -25),
+    ("minus forty-two", -42),
+    ("minus two and a half", -2.5),
+    ("20 pairs", 40),
+    ("200 dozens", 2400),
+    ("5 quarters", 1.25),
+    ("one half", 0.5),
+])
+def test_signs_and_informal_multiples(np, text, value):
+    [token] = np(text)
+    assert token.text == text
+    assert token.metadata["value"] == value
+
+
+def test_sign_before_a_leading_point():
+    np = load_parser("number", config=Config(signs_allowed=True))
+    assert values(np, "-.5 +.5") == [-0.5, 0.5]

@@ -1,5 +1,7 @@
 from __future__ import annotations
-import regex as re
+
+from typing import List, Tuple, Union
+
 from .ejtoken import tokenize
 from .normalize import (
     Pipe,
