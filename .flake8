@@ -1,0 +1,6 @@
+[flake8]
+max-line-length = 127
+exclude = .git,.venv,venv,env,build,dist
+per-file-ignores =
+    # Unfinished: uses a name that is not defined
+    nlp/parsers/datetimes/tokenizer.py:F821

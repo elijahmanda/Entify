@@ -1,5 +1,7 @@
 from __future__ import annotations
-import regex as re
+
+from typing import List, Tuple, Union
+
 from .ejtoken import tokenize
 from .normalize import (
     Pipe,
@@ -76,6 +78,15 @@ def replace(text, regexes, rreturn, data):
     return text
 
 
+def is_single_token(num_string, data):
+    """ 1/2 and 3 + 4i are one number, but the tokenizer would split them """
+    config = data.config
+    return bool(
+        config.parse_fractions and data.FRACTION_REGEX.fullmatch(num_string)
+        or config.parse_complex and data.COMPLEX_NUMBER_REGEX.fullmatch(num_string)
+    )
+
+
 def parse(text, data):
 
     # extract numbers 1
@@ -97,7 +108,10 @@ def parse(text, data):
     for n in real:
         num_string = n[0]
         span = n[1]
-        tokens = tokenize(num_string)
+        if is_single_token(num_string, data):
+            tokens = ["".join(num_string.split())]
+        else:
+            tokens = tokenize(num_string)
         try:
             tokens = n[2]
         except IndexError:

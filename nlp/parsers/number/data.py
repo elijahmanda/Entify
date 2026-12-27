@@ -2,7 +2,6 @@ from functools import cached_property
 import regex
 import re
 from retrie.retrie import Whitelist
-from nlp.utils.cache import single_cache
 from nlp.utils.sequences import reverse_dict
 from nlp.utils.regex import (
     join,
@@ -13,6 +12,9 @@ from nlp.utils.regex import (
 
 B_LEFT = "(?<![a-zA-Z_])"
 B_RIGHT = "(?![a-zA-Z_])"
+# Without this, a long run of digits that has no suffix is scanned again from
+# every digit in it, which takes quadratic time.
+NOT_MID_NUMBER = r"(?!(?<=\d)\d)"
 
 
 class Data:
@@ -44,8 +46,7 @@ class Data:
     def ZEROS(self):
         return ("zero", 0)
 
-    @property
-    @single_cache()
+    @cached_property
     def ONES(self):
         ones = dict([
             ("zero", 0),
@@ -62,8 +63,7 @@ class Data:
         ones.update(self.ORDINAL_ONES)
         return ones
 
-    @property
-    @single_cache()
+    @cached_property
     def TEENS_AND_TEN(self):
         res = dict([
             ("ten", 10),
@@ -80,8 +80,7 @@ class Data:
         res.update(self.ORDINAL_TEENS_AND_TEN)
         return res
 
-    @property
-    @single_cache()
+    @cached_property
     def TENS(self):
         res = dict([
             ("twenty", 20),
@@ -96,8 +95,7 @@ class Data:
         res.update(self.ORDINAL_TENS)
         return res
 
-    @property
-    @single_cache()
+    @cached_property
     def MULTIPLES(self):
         res = reverse_dict(dict([
             (100, 'hundred'),
@@ -146,8 +144,7 @@ class Data:
         res.update(self.ORDINAL_MULTIPLES)
         return dict(res)
 
-    @property
-    @single_cache()
+    @cached_property
     def ORDINAL_ONES(self):
         res = dict([
             ("first", 1),
@@ -200,8 +197,7 @@ class Data:
         ])
         return res
 
-    @property
-    @single_cache()
+    @cached_property
     def ORDINAL_MULTIPLES(self):
         res = dict([
             ("hundredth", 100),
@@ -220,8 +216,7 @@ class Data:
         res.update(self.SUFFIXES_BY_NAME)
         return dict(res)
 
-    @property
-    @single_cache()
+    @cached_property
     def SUFFIXES(self):
         res = dict([
             ("y", 1e-24),  # Yocto
@@ -383,8 +378,7 @@ class Data:
     def ORDINAL_SUFFIXES(self):
         return ("st", "nd", "rd", "th")
 
-    @property
-    @single_cache()
+    @cached_property
     def ORDINALS(self):
         res = dict()
         res.update(self.ORDINAL_ONES)
@@ -393,8 +387,7 @@ class Data:
         res.update(self.ORDINAL_MULTIPLES)
         return res
 
-    @property
-    @single_cache()
+    @cached_property
     def INFORMAL_ALL(self):
         res = dict()
         res.update(self.INFORMAL_EXACT)
@@ -414,8 +407,7 @@ class Data:
         res.update(self.INFORMAL_ALL)
         return res
 
-    @property
-    @single_cache()
+    @cached_property
     def ALL_VALID(self):
         res = self.ALL_NUMS
         res.update(
@@ -491,8 +483,8 @@ class Data:
             seps -= set(self.config.exclude_separators)
         patterns = []
         for sep in seps:
-            patterns.append(fr"\d{{,3}}(?:{sep}\d{{3}})+")
-        patterns.append(r"\d+")
+            patterns.append(fr"\d{{,3}}(?:{sep}\d{{3}})++")
+        patterns.append(r"\d++")
         pattern = "|".join(patterns)
         pattern = "(?:" + pattern + ")"
         if self.config.signs_allowed:
@@ -506,15 +498,11 @@ class Data:
         intre = self.INTEGER_REGEX.pattern
         if self.config.bounded_numbers:
             intre = intre.lstrip(r"\b")
+        sign = r"[\-\+]?" if self.config.signs_allowed else ""
         pattern = (
             intre + r"(?:\.\d+(?:[eE][\-\+]?\d+)?)"
             "|" + intre + r"(?:(?:\.\d+)?[eE][\-\+]?\d+)"
-            "|" + intre + r"(?:\.\d+(?:[eE][\-\+]?\d+)?)"
-            "|" + intre + r"(?:(?:\.\d+)?[eE][\-\+]?\d+)"
-            "|" + intre + r"(?:\.\d+(?:[eE][\-\+]?\d+)?)"
-            "|" + intre + r"(?:(?:\.\d+)?[eE][\-\+]?\d+)"
-            "|" + intre + r"(?:\.\d+)"
-            "|" + "(?:\.\d+)(?:[eE][\-\+]?\d+)?"
+            "|" + sign + r"(?:\.\d+)(?:[eE][\-\+]?\d+)?"
         )
         pattern = "(?:" + pattern + ")"
         if self.config.bounded_numbers:
@@ -529,8 +517,17 @@ class Data:
 
     @cached_property
     def COMPLEX_NUMBER_REGEX(self):
-        pattern = bound(fr"{self.ANY_NUMBER_REGEX.pattern}[ij]\b")
+        number = self.ANY_NUMBER_REGEX.pattern
+        pattern = bound(fr"(?:{number}\s*[\-\+]\s*)?{number}[ij]\b")
         return re.compile(pattern)
+
+    @cached_property
+    def FRACTION_REGEX(self):
+        sign = r"[\-\+]?" if self.config.signs_allowed else ""
+        # The bounds leave out dates such as 12/09/2023, and decimals
+        return re.compile(
+            r"(?<![\w/.,])" + sign
+            + r"(?P<numerator>\d+)/(?P<denominator>0*[1-9]\d*)(?![\w/]|[.,]\d)")
 
     @cached_property
     def BINARY_REGEX(self):
@@ -556,7 +553,7 @@ class Data:
     # any Number followed by multiple 2.3 million 6 trillion
     @cached_property
     def NUMBER_FOLLOWED_BY_POWER_REGEX(self):
-        pattern = r"(?P<number>{_any_number})\s*(?P<power>{_power_names}){b_right}".format(
+        pattern = NOT_MID_NUMBER + r"(?P<number>{_any_number})\s*(?P<power>{_power_names}){b_right}".format(
             _any_number=self.ANY_NUMBER_REGEX.pattern,
             _power_names=self._multiples,
             b_right=B_RIGHT,
@@ -574,7 +571,7 @@ class Data:
         # any Number followed by a multiple suffix
         _suffixes = join(self.SUFFIXES.keys())
         _suffixes_by_name = join(map(all_cases, self.SUFFIXES_BY_NAME.keys()))
-        pattern = r"(?P<number>{_any_number})(?P<suffix>\s*(?:{_suffixes_by_name})|(?:{_suffixes}))\b".format(
+        pattern = NOT_MID_NUMBER + r"(?P<number>{_any_number})(?P<suffix>\s*(?:{_suffixes_by_name})|(?:{_suffixes}))\b".format(
             _any_number=self.ANY_NUMBER_REGEX.pattern,
             _suffixes=_suffixes,
             _suffixes_by_name=_suffixes_by_name,
@@ -625,6 +622,8 @@ class Data:
         ]
         if self.config.parse_complex:
             regexes.insert(6, self.COMPLEX_NUMBER_REGEX)
+        if self.config.parse_fractions:
+            regexes.insert(0, self.FRACTION_REGEX)
         return tuple(regexes)
 
     @cached_property

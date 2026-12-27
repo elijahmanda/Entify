@@ -120,7 +120,7 @@ def num2words(num, point=None, negative=None):
         dec = list(map(int, dec))
     n2w = Num2Words()
     try:
-        num = n2w.numberToWords(num)
+        num = n2w.number_to_words(num)
     except KeyError:
         raise Exception("Number %d too large" % num) from None
     if dec is not None:

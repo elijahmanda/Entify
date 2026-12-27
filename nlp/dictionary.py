@@ -13,7 +13,8 @@ from nlp.utils.strings import CaseLessString
 class _Dictionary:
 
     def __init__(self):
-        self.dict = json.load((DATA_PATH / "english_dictionary.json").open())
+        with (DATA_PATH / "english_dictionary.json").open(encoding="utf-8") as f:
+            self.dict = json.load(f)
         self.all_words = set(w.split()[0] for w in self.dict.keys())
         self.all_words |= set(words.words())
 

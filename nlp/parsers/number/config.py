@@ -9,6 +9,7 @@ class Config:
     language: str = "en"
     signs_allowed: bool = False
     parse_complex: bool = False
+    parse_fractions: bool = False
     bounded_numbers: bool = False
     use_decimal: bool = False
     round_to: int | None = None

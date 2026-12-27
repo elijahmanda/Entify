@@ -21,21 +21,17 @@ from nlp.parsers.currency.db import CurrencyDB
 from nlp.parsers.currency import constants as C
 
 
-CURRENCY_SYMBOL_REGEX = bound(
-    join(map(
-        re.escape,
-        CurrencyDB.all_entries(C.SYMBOL)
-    )),
-    sides=[B_LEFT_NO_LETTER, B_RIGHT_NO_LETTER]
-)
+def _symbols_regex(entry: str) -> str:
+    # Case matters in a symbol: "OR" is the Omani rial, "or" is a word
+    symbols = join(map(re.escape, CurrencyDB.all_entries(entry)))
+    return bound(
+        f"(?-i:{symbols})",
+        sides=[B_LEFT_NO_LETTER, B_RIGHT_NO_LETTER]
+    )
 
-CURRENCY_SYMBOL_NATIVE_REGEX = bound(
-    join(map(
-        re.escape,
-        CurrencyDB.all_entries(C.SYMBOL_NATIVE)
-    )),
-    sides=[B_LEFT_NO_LETTER, B_RIGHT_NO_LETTER]
-)
+
+CURRENCY_SYMBOL_REGEX = _symbols_regex(C.SYMBOL)
+CURRENCY_SYMBOL_NATIVE_REGEX = _symbols_regex(C.SYMBOL_NATIVE)
 
 CURRENCY_NAME_REGEX = bound(
     join(
@@ -138,12 +134,11 @@ PATTERNS = [
     (CURRENCY_ALIAS_MINOR_SINGLE_REGEX, CURRENCY + "-" + C.MINOR_SINGLE + "-alias")
 ]
 
+# No letter of any alphabet on either side, so that "eur" isn't found in "Europe"
+_OTHER_SIDES = [r"(?<![^\W\d_])", r"(?![^\W\d_])"]
 PATTERNS.extend(
-    zip(
-        ["OTHER-CURRENCIES"]
-        * len(C.OTHER_CURRENCIES),
-        map(re.escape, C.OTHER_CURRENCIES),
-    )
+    (bound(re.escape(currency.strip()), sides=_OTHER_SIDES), "OTHER-CURRENCIES")
+    for currency in C.OTHER_CURRENCIES
 )
 
 PATTERNS = filter(
@@ -184,13 +179,3 @@ class CurrencyTokenizer:
         for token in tokens:
             token.metadata["fine_grained_entity"] = token.entity
             token.entity = CURRENCY
-
-
-if __name__ == "__main__":
-    tokenizer = CurrencyTokenizer()
-    while True:
-        test_text = input("> ").strip()
-        if not test_text:
-            continue
-        for token in tokenizer.tokenize(test_text):
-            print(token.dumps())

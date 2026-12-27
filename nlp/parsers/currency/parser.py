@@ -3,7 +3,7 @@ import re
 import string
 from typing import Callable, Optional, Pattern, List, Tuple
 
-from nlp.parsers.currenci._currencies import (
+from nlp.parsers.currency._currencies import (
     CURRENCY_CODES,
     CURRENCY_NATIONAL_SYMBOLS,
     CURRENCY_SYMBOLS
